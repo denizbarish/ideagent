@@ -51,8 +51,9 @@ eklentim/
 | `commands` | En çok 50; `title` 1-60 karakter; `main` ister |
 | `statusItems` | En çok 10; `text` 1-40 karakter; `command` var olan bir komut; `main` ister |
 | `themes` | En çok 8; `title` 1-40 karakter; `file` klasöre göreli `.json` (bkz. Tema) |
+| `iconThemes` | En çok 4; `title` 1-40 karakter; `file` klasöre göreli `.json` (bkz. İkon Teması) |
 
-Öğe kimlikleri (`panels`, `commands`, `statusItems`, `themes`) `^[a-z0-9][a-z0-9-.]{0,39}$` kalıbına uyar ve kendi listesinde tekildir. Bilinmeyen anahtar manifesti geçersiz kılar.
+Öğe kimlikleri (`panels`, `commands`, `statusItems`, `themes`, `iconThemes`) `^[a-z0-9][a-z0-9-.]{0,39}$` kalıbına uyar ve kendi listesinde tekildir. Bilinmeyen anahtar manifesti geçersiz kılar.
 
 `parseManifest(json)` manifesti doğrular. Hatada geçersiz alanın yolunu (örneğin `commands[1].id`) ve nedeni verir: `missing`, `invalid` ya da `unsupported`.
 
@@ -101,6 +102,33 @@ Tema bir JSON token dosyasıdır; manifestte `themes` ile bildirilir. Yalnız te
 | `amber-t` | `#f5c46b` | `#8a5a00` | Uyarı metni |
 
 Metin token'larının `bg` ve `surface` karşısında en az 4.5:1 kontrast vermesi önerilir; `contrast` ile ölçün.
+
+## İkon Teması
+
+İkon teması dosya ağacı, sekmeler ve aramadaki dosya ve klasör ikonlarını değiştirir; manifestte `iconThemes` ile bildirilir. Kullanıcı temayı **Ayarlar > Görünüm ve Tema > Dosya İkonları**'ndan seçer. Yalnız ikon teması içeren paket `main` istemez.
+
+SVG'ler tek JSON dosyasına gömülür; eşlemeler VS Code ikon teması biçimindedir.
+
+```json
+{
+  "icons": { "file": "<svg ...>...</svg>", "folder": "<svg ...>", "typescript": "<svg ...>" },
+  "file": "file",
+  "folder": "folder",
+  "folderExpanded": "folder",
+  "fileExtensions": { "ts": "typescript", "test.ts": "typescript" },
+  "fileNames": { "package.json": "file" },
+  "folderNames": { "src": "folder" },
+  "folderNamesExpanded": { "src": "folder" },
+  "languageIds": { "typescript": "typescript" },
+  "light": { "fileExtensions": { "ts": "typescript" } }
+}
+```
+
+- `icons`: ad (`[A-Za-z0-9_.-]`, en çok 80 karakter) ve SVG metni. En çok 4000 ikon, ikon başına 64 KB, toplam 8 MB.
+- SVG `<svg` ile başlar. Betik, `foreignObject`, olay özniteliği (`onload`), `#` dışında bağlantı ve dış `url()` ikonu geçersiz kılar.
+- `file` zorunlu; diğer alanlar isteğe bağlı. Her eşleme `icons` içindeki bir ada gider. Anahtarlar büyük-küçük harf duyarsızdır.
+- Sıra: dosya adı, en uzun bileşik uzantıdan kısaya (`test.ts` sonra `ts`), dil kimliği, `file`. Açık şemada önce `light` eşlemelerine bakılır.
+- `parseIconTheme(raw)` ve `ICON_THEME_LIMITS` bu paketten gelir.
 
 ## İzinler
 

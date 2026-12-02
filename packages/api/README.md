@@ -51,8 +51,9 @@ Working examples: [`packages/api/examples`](https://github.com/denizbarish/ideag
 | `commands` | Up to 50; `title` 1 to 60 characters; requires `main` |
 | `statusItems` | Up to 10; `text` 1 to 40 characters; `command` must be an existing command; requires `main` |
 | `themes` | Up to 8; `title` 1 to 40 characters; `file` is a relative `.json` path (see Themes) |
+| `iconThemes` | Up to 4; `title` 1 to 40 characters; `file` is a relative `.json` path (see Icon Themes) |
 
-Item IDs (`panels`, `commands`, `statusItems`, `themes`) match `^[a-z0-9][a-z0-9-.]{0,39}$` and are unique within their list. Unknown keys make the manifest invalid.
+Item IDs (`panels`, `commands`, `statusItems`, `themes`, `iconThemes`) match `^[a-z0-9][a-z0-9-.]{0,39}$` and are unique within their list. Unknown keys make the manifest invalid.
 
 `parseManifest(json)` validates a manifest. On failure it returns the path of the invalid field (for example `commands[1].id`) and a reason: `missing`, `invalid` or `unsupported`.
 
@@ -101,6 +102,33 @@ A theme is a JSON token file declared in the manifest under `themes`. A theme-on
 | `amber-t` | `#f5c46b` | `#8a5a00` | Warning text |
 
 Text tokens should reach at least 4.5:1 contrast against `bg` and `surface`; measure with `contrast`.
+
+## Icon Themes
+
+An icon theme replaces the file and folder icons in the file tree, tabs, and search. Declare it in the manifest under `iconThemes`. Users choose it in **Settings > Appearance and Theme > File Icons**. A package with only icon themes needs no `main`.
+
+The SVGs are embedded in one JSON file; the mappings use the VS Code icon theme format.
+
+```json
+{
+  "icons": { "file": "<svg ...>...</svg>", "folder": "<svg ...>", "typescript": "<svg ...>" },
+  "file": "file",
+  "folder": "folder",
+  "folderExpanded": "folder",
+  "fileExtensions": { "ts": "typescript", "test.ts": "typescript" },
+  "fileNames": { "package.json": "file" },
+  "folderNames": { "src": "folder" },
+  "folderNamesExpanded": { "src": "folder" },
+  "languageIds": { "typescript": "typescript" },
+  "light": { "fileExtensions": { "ts": "typescript" } }
+}
+```
+
+- `icons`: a name (`[A-Za-z0-9_.-]`, up to 80 characters) and the SVG text. Up to 4000 icons, 64 KB per icon, 8 MB in total.
+- Each SVG starts with `<svg`. A script, `foreignObject`, an event attribute (`onload`), a link other than `#`, or an external `url()` makes the icon invalid.
+- `file` is required; the other fields are optional. Every mapping points to a name in `icons`. Keys are case-insensitive.
+- Lookup order: file name, then the longest compound extension down to the shortest (`test.ts`, then `ts`), then the language ID, then `file`. In the light scheme, `light` mappings are checked first.
+- `parseIconTheme(raw)` and `ICON_THEME_LIMITS` come from this package.
 
 ## Permissions
 

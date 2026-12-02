@@ -16,6 +16,7 @@ export type PluginManifest = {
   statusItems?: { id: string; text: string; command?: string }[]
   permissions?: PluginPermissions
   themes?: { id: string; title: string; file: string }[]
+  iconThemes?: { id: string; title: string; file: string }[]
 }
 
 export type ManifestResult = { ok: true; manifest: PluginManifest } | { ok: false; path: string; reason: 'missing' | 'invalid' | 'unsupported' }
@@ -26,8 +27,8 @@ const SEMVER = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/
 // Yalnız genel ad: en az iki etiket, alfabetik TLD (IP olamaz), yerel ağ uzantıları yok
 const HOST = /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/
 const LOCAL = /\.(local|localhost|internal|lan|home\.arpa)$/
-const TOP_KEYS = new Set(['apiVersion', 'id', 'name', 'version', 'description', 'icon', 'main', 'panels', 'commands', 'statusItems', 'permissions', 'themes'])
-const LIMITS = { panels: 4, commands: 50, statusItems: 10, network: 20, themes: 8 }
+const TOP_KEYS = new Set(['apiVersion', 'id', 'name', 'version', 'description', 'icon', 'main', 'panels', 'commands', 'statusItems', 'permissions', 'themes', 'iconThemes'])
+const LIMITS = { panels: 4, commands: 50, statusItems: 10, network: 20, themes: 8, iconThemes: 4 }
 
 class Invalid extends Error {
   constructor(
@@ -137,8 +138,13 @@ function parse(raw: unknown): PluginManifest {
     onlyKeys(x, p, ['id', 'title', 'file'])
     return { id: itemId(x['id'], `${p}.id`), title: text(x['title'], `${p}.title`, 40), file: file(x['file'], `${p}.file`, /\.json$/i) }
   })
+  const iconThemes = list(raw['iconThemes'], 'iconThemes', LIMITS.iconThemes, (x, p) => {
+    onlyKeys(x, p, ['id', 'title', 'file'])
+    return { id: itemId(x['id'], `${p}.id`), title: text(x['title'], `${p}.title`, 40), file: file(x['file'], `${p}.file`, /\.json$/i) }
+  })
   if (panels) m.panels = panels
   if (themes) m.themes = themes
+  if (iconThemes) m.iconThemes = iconThemes
   if (commands) m.commands = commands
   if (statusItems) m.statusItems = statusItems
   if ((commands?.length || statusItems?.length) && !m.main) throw new Invalid('main', 'missing')
