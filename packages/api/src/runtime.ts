@@ -10,6 +10,7 @@ export type StatusTone = 'default' | 'ok' | 'warn' | 'error'
 
 export type FetchInit = { method?: string; headers?: Record<string, string>; body?: string }
 export type FetchResponse = { status: number; headers: Record<string, string>; body: string }
+export type GitDiff = { diff: string; truncated: boolean }
 
 // Eklentinin host betiğinde ve panelinde window.ideagent olarak gelen API
 export interface IdeagentPluginApi {
@@ -24,6 +25,15 @@ export interface IdeagentPluginApi {
   project: { current(): Promise<{ id: string; name: string; path: string | null } | null>; readFile(path: string): Promise<string> }
   // "network" izni; yalnız manifestteki https host'ları
   net: { fetch(url: string, init?: FetchInit): Promise<FetchResponse> }
+  // "project" izni; etkin projenin git farkı (salt okuma, proje klasörüyle sınırlı). base verilirse base...HEAD, yoksa
+  // commit edilmemiş değişiklikler (HEAD'e göre). 96 KB'yi aşan fark dosya sınırında kesilir (truncated), ikili dosya
+  // özetlenir, yeniden adlandırma silme ve ekleme olarak görünür; eklenti başına dakikada en çok 10 çağrı
+  git: { diff(base?: string): Promise<GitDiff> }
+  // "ai" izni; araçsız tek seferlik metin üretimi, hesabın ucuz modeliyle. Hesap: projenin hesabı bağlı bir Claude hesabıysa
+  // o, değilse ilk bağlı Claude hesabı; hiç yoksa "Claude Hesabı Gerekli" hatası. Eklenti anahtar görmez; maliyet kullanıma
+  // sayılır, harcama sınırı aşıldıysa reddedilir. Çağrı paneldeki yeni bir kullanıcı girdisinden sonraki 10 sn içinde
+  // olmalı; eklenti başına dakikada en çok 3 çağrı, istem en çok 128 KB
+  ai: { complete(prompt: string): Promise<string> }
   // "docker" izni; Docker Engine API: okuma ve var olan konteyneri başlat/durdur/yeniden başlat, gövdesiz
   docker: { request(method: 'GET' | 'POST', path: string): Promise<{ status: number; body: string }> }
 }

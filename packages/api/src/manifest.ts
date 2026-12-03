@@ -3,7 +3,8 @@ export const MANIFEST_FILE = 'ideagent-plugin.json'
 
 // docker: 'read' yalnız okuma uçları, 'control' okuma + konteyner başlat/durdur; true eski manifest biçimi, 'control' sayılır
 export type DockerAccess = 'read' | 'control'
-export type PluginPermissions = { network?: string[]; docker?: true | DockerAccess; project?: true }
+// ai: kullanıcının bağlı hesabıyla tek seferlik metin üretimi (eklenti anahtar görmez; maliyet kullanıma sayılır)
+export type PluginPermissions = { network?: string[]; docker?: true | DockerAccess; project?: true; ai?: true }
 
 export const dockerAccess = (p: PluginPermissions): DockerAccess | null => (p.docker === true ? 'control' : (p.docker ?? null))
 
@@ -87,7 +88,7 @@ const onlyKeys = (x: Record<string, unknown>, path: string, keys: string[]) => {
 const permissions = (v: unknown): PluginPermissions | undefined => {
   if (v === undefined) return undefined
   if (!isObject(v)) throw new Invalid('permissions')
-  onlyKeys(v, 'permissions', ['network', 'docker', 'project'])
+  onlyKeys(v, 'permissions', ['network', 'docker', 'project', 'ai'])
   const out: PluginPermissions = {}
   if (v['network'] !== undefined) {
     const n = v['network']
@@ -105,6 +106,10 @@ const permissions = (v: unknown): PluginPermissions | undefined => {
   if (v['project'] !== undefined) {
     if (v['project'] !== true) throw new Invalid('permissions.project')
     out.project = true
+  }
+  if (v['ai'] !== undefined) {
+    if (v['ai'] !== true) throw new Invalid('permissions.ai')
+    out.ai = true
   }
   return out
 }
