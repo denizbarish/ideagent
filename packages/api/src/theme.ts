@@ -1,4 +1,5 @@
 // Tema: JSON token dosyası. Değerler yalnız #rrggbb; eksik token şemanın yerleşik temasından gelir.
+// radius: isteğe bağlı köşe yarıçapı tabanı (px, 0-16 tam sayı); verilmezse uygulamanınki kalır
 
 export const THEME_TOKENS = [
   'bg0',
@@ -28,7 +29,7 @@ export const THEME_TOKENS = [
 export type ThemeToken = (typeof THEME_TOKENS)[number]
 export type ThemeScheme = 'dark' | 'light'
 export type ThemeColors = Record<ThemeToken, string>
-export type ThemeResult = { ok: true; scheme: ThemeScheme; colors: ThemeColors } | { ok: false; path: string }
+export type ThemeResult = { ok: true; scheme: ThemeScheme; colors: ThemeColors; radius: number | null } | { ok: false; path: string }
 
 export const BUILTIN_THEMES: Record<ThemeScheme, ThemeColors> = {
   dark: {
@@ -86,7 +87,9 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 
 export function parseTheme(raw: unknown): ThemeResult {
   if (!isObject(raw)) return { ok: false, path: '' }
-  for (const k of Object.keys(raw)) if (k !== 'scheme' && k !== 'colors') return { ok: false, path: k }
+  for (const k of Object.keys(raw)) if (k !== 'scheme' && k !== 'colors' && k !== 'radius') return { ok: false, path: k }
+  const radius = raw['radius'] ?? null
+  if (radius !== null && (typeof radius !== 'number' || !Number.isInteger(radius) || radius < 0 || radius > 16)) return { ok: false, path: 'radius' }
   const scheme = raw['scheme']
   if (scheme !== 'dark' && scheme !== 'light') return { ok: false, path: 'scheme' }
   const given = raw['colors'] ?? {}
@@ -96,7 +99,7 @@ export function parseTheme(raw: unknown): ThemeResult {
   }
   const colors = { ...BUILTIN_THEMES[scheme] }
   for (const t of THEME_TOKENS) if (typeof given[t] === 'string') colors[t] = given[t] as string
-  return { ok: true, scheme, colors }
+  return { ok: true, scheme, colors, radius }
 }
 
 // WCAG göreli parlaklık kontrast oranı

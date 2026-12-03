@@ -9,6 +9,8 @@
     "noUncheckedIndexedAccess": true,
     "skipLibCheck": true,
     "isolatedModules": true,
+    // .js çıktısında göreli ./x.ts belirteçleri .js olur; .d.ts dosyaları .ts belirteciyle kalır (TypeScript yeniden yazmaz).
+    // Tüketicide NodeNext ve Bundler çözümlemesi bunu kabul eder (allowImportingTsExtensions gerekmez, d.ts içinde)
     "rewriteRelativeImportExtensions": true,
     "declaration": true,
     "noEmit": false,

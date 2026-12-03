@@ -1,7 +1,11 @@
 export const API_VERSION = 1
 export const MANIFEST_FILE = 'ideagent-plugin.json'
 
-export type PluginPermissions = { network?: string[]; docker?: true; project?: true }
+// docker: 'read' yalnız okuma uçları, 'control' okuma + konteyner başlat/durdur; true eski manifest biçimi, 'control' sayılır
+export type DockerAccess = 'read' | 'control'
+export type PluginPermissions = { network?: string[]; docker?: true | DockerAccess; project?: true }
+
+export const dockerAccess = (p: PluginPermissions): DockerAccess | null => (p.docker === true ? 'control' : (p.docker ?? null))
 
 export type PluginManifest = {
   apiVersion: 1
@@ -93,10 +97,14 @@ const permissions = (v: unknown): PluginPermissions | undefined => {
       return h
     })
   }
-  for (const k of ['docker', 'project'] as const) {
-    if (v[k] === undefined) continue
-    if (v[k] !== true) throw new Invalid(`permissions.${k}`)
-    out[k] = true
+  if (v['docker'] !== undefined) {
+    const d = v['docker']
+    if (d !== true && d !== 'read' && d !== 'control') throw new Invalid('permissions.docker')
+    out.docker = d
+  }
+  if (v['project'] !== undefined) {
+    if (v['project'] !== true) throw new Invalid('permissions.project')
+    out.project = true
   }
   return out
 }

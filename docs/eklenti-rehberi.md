@@ -35,7 +35,7 @@ eklentim/
   "panels": [{ "id": "sayac", "title": "Sayaç", "html": "panel.html" }],
   "commands": [{ "id": "sifirla", "title": "Sıfırla" }],
   "statusItems": [{ "id": "sayi", "text": "Sayaç: 0", "command": "sifirla" }],
-  "permissions": { "network": ["api.github.com"], "docker": true, "project": true }
+  "permissions": { "network": ["api.github.com"], "docker": "read", "project": true }
 }
 ```
 
@@ -74,6 +74,7 @@ Tema bir JSON token dosyasıdır; manifestte `themes` ile bildirilir. Yalnız te
 
 - `scheme`: `dark` ya da `light`. Eksik token bu şemanın yerleşik temasından gelir.
 - Değerler yalnız `#rrggbb`. Bilinmeyen anahtar ya da token temayı geçersiz kılar.
+- İsteğe bağlı `"radius"`: köşe yarıçapı tabanı, 0 ile 16 arası tam sayı (px); verilmezse uygulamanınki kalır.
 - `parseTheme(raw)`, `BUILTIN_THEMES`, `THEME_TOKENS` ve `contrast(a, b)` bu paketten gelir.
 
 | Token | Koyu | Açık | Rol |
@@ -137,7 +138,7 @@ Kurulumda kullanıcıya gösterilir ve onaylanır. İzin olmadan ilgili çağrı
 | İzin | Verdiği |
 | --- | --- |
 | `network: ["host"]` | `ideagent.net.fetch` ile yalnız bu HTTPS host'larına istek (en çok 20 genel host adı; IP adresi ve yerel alan adı yok) |
-| `docker: true` | `ideagent.docker.request` ile Docker Engine API |
+| `docker: "read"` ya da `"control"` | `ideagent.docker.request` ile Docker Engine API; `read` yalnız okuma, `control` konteyner başlat/durdur da (eski `true` = `control`) |
 | `project: true` | Etkin projenin yolu ve `ideagent.project.readFile` ile dosya okuma |
 
 ## Sandbox
@@ -165,12 +166,12 @@ ideagent.events.on('project.active', ({ projectId }) => {})
 | --- | --- |
 | `commands.on(id, fn)` | Command-K'den çalışan komut (host) |
 | `status.set(id, { text, tone })` | Üst çubuk öğesi (host); ton `default`, `ok`, `warn` ya da `error` |
-| `events.on(name, fn)` | `project.active`, `session.status`, `git.changed` |
+| `events.on(name, fn)` | `project.active`, `session.status`, `git.changed` (yalnız `project` izniyle) |
 | `panel.post(m)`, `panel.onMessage(fn)` | Host betiği ile paneller arasında mesaj |
 | `storage.get(key)`, `storage.set(key, value)` | JSON değer, en çok 64 KB, 200 anahtar |
 | `project.current()`, `project.readFile(path)` | Etkin proje; `project` izni yoksa `path` `null` |
 | `net.fetch(url, init)` | Gövde en çok 1 MB, yanıt en çok 5 MB, 30 sn; yönlendirme izlenmez |
-| `docker.request(method, path)` | `GET`: `_ping`, `version`, `info`, `system/df`, `containers/json`, `containers/{id}/json`, `containers/{id}/top`, `images/json`, `networks`, `volumes`; `POST`: `containers/{id}/start`, `stop`, `restart`. Gövde yok, API sürümü en az 1.24 |
+| `docker.request(method, path)` | `GET`: `_ping`, `version`, `info`, `system/df`, `containers/json`, `containers/{id}/json`, `containers/{id}/top`, `images/json`, `networks`, `networks/{id}`, `volumes`, `volumes/{id}`; `POST`: `containers/{id}/start`, `stop`, `restart`. Gövde yok, API sürümü en az 1.24 |
 
 `commands.on`, `events.on` ve `panel.onMessage` dinleyiciyi kaldıran bir fonksiyon döndürür.
 

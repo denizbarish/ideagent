@@ -35,7 +35,7 @@ Working examples: [`packages/api/examples`](https://github.com/denizbarish/ideag
   "panels": [{ "id": "counter", "title": "Counter", "html": "panel.html" }],
   "commands": [{ "id": "reset", "title": "Reset" }],
   "statusItems": [{ "id": "count", "text": "Counter: 0", "command": "reset" }],
-  "permissions": { "network": ["api.github.com"], "docker": true, "project": true }
+  "permissions": { "network": ["api.github.com"], "docker": "read", "project": true }
 }
 ```
 
@@ -74,6 +74,7 @@ A theme is a JSON token file declared in the manifest under `themes`. A theme-on
 
 - `scheme`: `dark` or `light`. Missing tokens come from the built-in theme of that scheme.
 - Values are `#rrggbb` only. An unknown key or token makes the theme invalid.
+- Optional `"radius"`: corner radius base, an integer from 0 to 16 (px); when omitted the app's own radius stays.
 - `parseTheme(raw)`, `BUILTIN_THEMES`, `THEME_TOKENS` and `contrast(a, b)` come from this package.
 
 | Token | Dark | Light | Role |
@@ -137,7 +138,7 @@ Permissions are shown to the user at install time and must be approved. Without 
 | Permission | Grants |
 | --- | --- |
 | `network: ["host"]` | `ideagent.net.fetch` to these HTTPS hosts only (up to 20 public hostnames; no IP addresses or local domains) |
-| `docker: true` | `ideagent.docker.request` to the Docker Engine API |
+| `docker: "read"` or `"control"` | `ideagent.docker.request` to the Docker Engine API; `read` is read-only, `control` also starts/stops containers (legacy `true` = `control`) |
 | `project: true` | The active project's path and file reads with `ideagent.project.readFile` |
 
 ## Sandbox
@@ -165,12 +166,12 @@ ideagent.events.on('project.active', ({ projectId }) => {})
 | --- | --- |
 | `commands.on(id, fn)` | Command run from Command-K (host) |
 | `status.set(id, { text, tone })` | Top bar item (host); tone is `default`, `ok`, `warn` or `error` |
-| `events.on(name, fn)` | `project.active`, `session.status`, `git.changed` |
+| `events.on(name, fn)` | `project.active`, `session.status`, `git.changed` (requires the `project` permission) |
 | `panel.post(m)`, `panel.onMessage(fn)` | Messages between the host script and panels |
 | `storage.get(key)`, `storage.set(key, value)` | JSON value, up to 64 KB, 200 keys |
 | `project.current()`, `project.readFile(path)` | Active project; `path` is `null` without the `project` permission |
 | `net.fetch(url, init)` | Body up to 1 MB, response up to 5 MB, 30 seconds; redirects are not followed |
-| `docker.request(method, path)` | `GET`: `_ping`, `version`, `info`, `system/df`, `containers/json`, `containers/{id}/json`, `containers/{id}/top`, `images/json`, `networks`, `volumes`; `POST`: `containers/{id}/start`, `stop`, `restart`. No body; API version 1.24 or later |
+| `docker.request(method, path)` | `GET`: `_ping`, `version`, `info`, `system/df`, `containers/json`, `containers/{id}/json`, `containers/{id}/top`, `images/json`, `networks`, `networks/{id}`, `volumes`, `volumes/{id}`; `POST`: `containers/{id}/start`, `stop`, `restart`. No body; API version 1.24 or later |
 
 `commands.on`, `events.on` and `panel.onMessage` return a function that removes the listener.
 
