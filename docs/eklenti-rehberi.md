@@ -39,19 +39,19 @@ eklentim/
 }
 ```
 
-| Alan | Kural |
-| --- | --- |
-| `apiVersion` | Yalnız `1` |
-| `id` | `^[a-z0-9][a-z0-9-]{1,39}$` |
-| `name` | 1-40 karakter |
-| `version` | Semver (`1.2.3`, `1.2.3-beta.1`) |
-| `description` | En çok 200 karakter |
-| `icon`, `main`, `panels[].html` | Klasöre göreli yol; `icon` PNG, `main` `.js` ya da `.mjs` |
-| `panels` | En çok 4; `title` 1-24 karakter |
-| `commands` | En çok 50; `title` 1-60 karakter; `main` ister |
-| `statusItems` | En çok 10; `text` 1-40 karakter; `command` var olan bir komut; `main` ister |
-| `themes` | En çok 8; `title` 1-40 karakter; `file` klasöre göreli `.json` (bkz. Tema) |
-| `iconThemes` | En çok 4; `title` 1-40 karakter; `file` klasöre göreli `.json` (bkz. İkon Teması) |
+| Alan                            | Kural                                                                             |
+| ------------------------------- | --------------------------------------------------------------------------------- |
+| `apiVersion`                    | Yalnız `1`                                                                        |
+| `id`                            | `^[a-z0-9][a-z0-9-]{1,39}$`                                                       |
+| `name`                          | 1-40 karakter                                                                     |
+| `version`                       | Semver (`1.2.3`, `1.2.3-beta.1`)                                                  |
+| `description`                   | En çok 200 karakter                                                               |
+| `icon`, `main`, `panels[].html` | Klasöre göreli yol; `icon` PNG, `main` `.js` ya da `.mjs`                         |
+| `panels`                        | En çok 4; `title` 1-24 karakter                                                   |
+| `commands`                      | En çok 50; `title` 1-60 karakter; `main` ister                                    |
+| `statusItems`                   | En çok 10; `text` 1-40 karakter; `command` var olan bir komut; `main` ister       |
+| `themes`                        | En çok 8; `title` 1-40 karakter; `file` klasöre göreli `.json` (bkz. Tema)        |
+| `iconThemes`                    | En çok 4; `title` 1-40 karakter; `file` klasöre göreli `.json` (bkz. İkon Teması) |
 
 Öğe kimlikleri (`panels`, `commands`, `statusItems`, `themes`, `iconThemes`) `^[a-z0-9][a-z0-9-.]{0,39}$` kalıbına uyar ve kendi listesinde tekildir. Bilinmeyen anahtar manifesti geçersiz kılar.
 
@@ -77,30 +77,30 @@ Tema bir JSON token dosyasıdır; manifestte `themes` ile bildirilir. Yalnız te
 - İsteğe bağlı `"radius"`: köşe yarıçapı tabanı, 0 ile 16 arası tam sayı (px); verilmezse uygulamanınki kalır.
 - `parseTheme(raw)`, `BUILTIN_THEMES`, `THEME_TOKENS` ve `contrast(a, b)` bu paketten gelir.
 
-| Token | Koyu | Açık | Rol |
-| --- | --- | --- | --- |
-| `bg0` | `#0f1012` | `#e8e9ec` | En derin zemin |
-| `bg` | `#121212` | `#f3f3f5` | Uygulama ve kod zemini |
-| `surface0` | `#16171b` | `#f8f8f9` | Zeminden bir adım |
-| `surface` | `#191a1d` | `#ffffff` | Kart, panel |
-| `surface2` | `#222428` | `#eeeff1` | Yüzeyden bir adım |
-| `surface3` | `#2a2c31` | `#e4e5e8` | İki adım |
-| `surface4` | `#33353a` | `#d6d8dc` | Üç adım, güçlü kenar |
-| `text-strong` | `#ffffff` | `#0b0c0e` | Başlık |
-| `text` | `#ecedef` | `#1c1d20` | Gövde metni |
-| `text2` | `#d6d8db` | `#33353a` | İkincil güçlü metin |
-| `mute` | `#a2a4a9` | `#565960` | İkincil metin |
-| `dim` | `#878a90` | `#6b6e75` | Üçüncül metin |
-| `faint` | `#5d5f64` | `#a3a5ab` | Süs, pasif ikon |
-| `accent` | `#4f5dff` | `#4f5dff` | Vurgu |
-| `accent-hover` | `#5c69ff` | `#4350f0` | Vurgu hover |
-| `accent-t` | `#b4bbff` | `#3c47c8` | Vurgu renkli metin |
-| `on-accent` | `#ffffff` | `#ffffff` | Vurgu zemininde metin |
-| `green` | `#5fd38d` | `#1f9d57` | Başarı |
-| `red` | `#ff6b6b` | `#d93b3b` | Hata |
-| `amber` | `#f5b544` | `#c98a14` | Uyarı |
-| `red-t` | `#ff8a8a` | `#c22f2f` | Hata metni |
-| `amber-t` | `#f5c46b` | `#8a5a00` | Uyarı metni |
+| Token          | Koyu      | Açık      | Rol                    |
+| -------------- | --------- | --------- | ---------------------- |
+| `bg0`          | `#0f1012` | `#e8e9ec` | En derin zemin         |
+| `bg`           | `#121212` | `#f3f3f5` | Uygulama ve kod zemini |
+| `surface0`     | `#16171b` | `#f8f8f9` | Zeminden bir adım      |
+| `surface`      | `#191a1d` | `#ffffff` | Kart, panel            |
+| `surface2`     | `#222428` | `#eeeff1` | Yüzeyden bir adım      |
+| `surface3`     | `#2a2c31` | `#e4e5e8` | İki adım               |
+| `surface4`     | `#33353a` | `#d6d8dc` | Üç adım, güçlü kenar   |
+| `text-strong`  | `#ffffff` | `#0b0c0e` | Başlık                 |
+| `text`         | `#ecedef` | `#1c1d20` | Gövde metni            |
+| `text2`        | `#d6d8db` | `#33353a` | İkincil güçlü metin    |
+| `mute`         | `#a2a4a9` | `#565960` | İkincil metin          |
+| `dim`          | `#878a90` | `#6b6e75` | Üçüncül metin          |
+| `faint`        | `#5d5f64` | `#a3a5ab` | Süs, pasif ikon        |
+| `accent`       | `#4f5dff` | `#4f5dff` | Vurgu                  |
+| `accent-hover` | `#5c69ff` | `#4350f0` | Vurgu hover            |
+| `accent-t`     | `#b4bbff` | `#3c47c8` | Vurgu renkli metin     |
+| `on-accent`    | `#ffffff` | `#ffffff` | Vurgu zemininde metin  |
+| `green`        | `#5fd38d` | `#1f9d57` | Başarı                 |
+| `red`          | `#ff6b6b` | `#d93b3b` | Hata                   |
+| `amber`        | `#f5b544` | `#c98a14` | Uyarı                  |
+| `red-t`        | `#ff8a8a` | `#c22f2f` | Hata metni             |
+| `amber-t`      | `#f5c46b` | `#8a5a00` | Uyarı metni            |
 
 Metin token'larının `bg` ve `surface` karşısında en az 4.5:1 kontrast vermesi önerilir; `contrast` ile ölçün.
 
@@ -135,11 +135,11 @@ SVG'ler tek JSON dosyasına gömülür; eşlemeler VS Code ikon teması biçimin
 
 Kurulumda kullanıcıya gösterilir ve onaylanır. İzin olmadan ilgili çağrı `izin yok` hatası verir.
 
-| İzin | Verdiği |
-| --- | --- |
-| `network: ["host"]` | `ideagent.net.fetch` ile yalnız bu HTTPS host'larına istek (en çok 20 genel host adı; IP adresi ve yerel alan adı yok) |
+| İzin                               | Verdiği                                                                                                                              |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `network: ["host"]`                | `ideagent.net.fetch` ile yalnız bu HTTPS host'larına istek (en çok 20 genel host adı; IP adresi ve yerel alan adı yok)               |
 | `docker: "read"` ya da `"control"` | `ideagent.docker.request` ile Docker Engine API; `read` yalnız okuma, `control` konteyner başlat/durdur da (eski `true` = `control`) |
-| `project: true` | Etkin projenin yolu ve `ideagent.project.readFile` ile dosya okuma |
+| `project: true`                    | Etkin projenin yolu ve `ideagent.project.readFile` ile dosya okuma                                                                   |
 
 ## Sandbox
 
@@ -162,16 +162,16 @@ ideagent.panel.onMessage((m) => {})
 ideagent.events.on('project.active', ({ projectId }) => {})
 ```
 
-| Çağrı | Açıklama |
-| --- | --- |
-| `commands.on(id, fn)` | Command-K'den çalışan komut (host) |
-| `status.set(id, { text, tone })` | Üst çubuk öğesi (host); ton `default`, `ok`, `warn` ya da `error` |
-| `events.on(name, fn)` | `project.active`, `session.status`, `git.changed` (yalnız `project` izniyle) |
-| `panel.post(m)`, `panel.onMessage(fn)` | Host betiği ile paneller arasında mesaj |
-| `storage.get(key)`, `storage.set(key, value)` | JSON değer, en çok 64 KB, 200 anahtar |
-| `project.current()`, `project.readFile(path)` | Etkin proje; `project` izni yoksa `path` `null` |
-| `net.fetch(url, init)` | Gövde en çok 1 MB, yanıt en çok 5 MB, 30 sn; yönlendirme izlenmez |
-| `docker.request(method, path)` | `GET`: `_ping`, `version`, `info`, `system/df`, `containers/json`, `containers/{id}/json`, `containers/{id}/top`, `images/json`, `networks`, `networks/{id}`, `volumes`, `volumes/{id}`; `POST`: `containers/{id}/start`, `stop`, `restart`. Gövde yok, API sürümü en az 1.24 |
+| Çağrı                                         | Açıklama                                                                                                                                                                                                                                                                      |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `commands.on(id, fn)`                         | Command-K'den çalışan komut (host)                                                                                                                                                                                                                                            |
+| `status.set(id, { text, tone })`              | Üst çubuk öğesi (host); ton `default`, `ok`, `warn` ya da `error`                                                                                                                                                                                                             |
+| `events.on(name, fn)`                         | `project.active`, `session.status`, `git.changed` (yalnız `project` izniyle)                                                                                                                                                                                                  |
+| `panel.post(m)`, `panel.onMessage(fn)`        | Host betiği ile paneller arasında mesaj                                                                                                                                                                                                                                       |
+| `storage.get(key)`, `storage.set(key, value)` | JSON değer, en çok 64 KB, 200 anahtar                                                                                                                                                                                                                                         |
+| `project.current()`, `project.readFile(path)` | Etkin proje; `project` izni yoksa `path` `null`                                                                                                                                                                                                                               |
+| `net.fetch(url, init)`                        | Gövde en çok 1 MB, yanıt en çok 5 MB, 30 sn; yönlendirme izlenmez                                                                                                                                                                                                             |
+| `docker.request(method, path)`                | `GET`: `_ping`, `version`, `info`, `system/df`, `containers/json`, `containers/{id}/json`, `containers/{id}/top`, `images/json`, `networks`, `networks/{id}`, `volumes`, `volumes/{id}`; `POST`: `containers/{id}/start`, `stop`, `restart`. Gövde yok, API sürümü en az 1.24 |
 
 `commands.on`, `events.on` ve `panel.onMessage` dinleyiciyi kaldıran bir fonksiyon döndürür.
 
