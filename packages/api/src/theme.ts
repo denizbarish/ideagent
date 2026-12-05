@@ -32,7 +32,7 @@ export type ThemeColors = Record<ThemeToken, string>
 export type ThemeResult = { ok: true; scheme: ThemeScheme; colors: ThemeColors; radius: number | null } | { ok: false; path: string }
 
 // Ajan Masası paleti (docs/design/yon.md). Koyu dim ile açık mute ve dim, plan tablosundaki zinc tonundan
-// 4,5:1 metin kontrastını geçen en yakın tona çekildi; faint türetildi.
+// 4,5:1 metin kontrastını geçen en yakın tona çekildi (koyu dim açılır ve menü yüzeyi surface3 üstünde de); faint türetildi.
 export const BUILTIN_THEMES: Record<ThemeScheme, ThemeColors> = {
   dark: {
     bg0: '#09090b',
@@ -46,7 +46,7 @@ export const BUILTIN_THEMES: Record<ThemeScheme, ThemeColors> = {
     text: '#fafafa',
     text2: '#d4d4d8',
     mute: '#a1a1aa',
-    dim: '#808089',
+    dim: '#8a8a93',
     faint: '#52525b',
     accent: '#4f5dff',
     'accent-hover': '#5c69ff',
