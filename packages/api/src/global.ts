@@ -6,5 +6,3 @@ declare global {
     ideagent: IdeagentPluginApi
   }
 }
-
-export {}
