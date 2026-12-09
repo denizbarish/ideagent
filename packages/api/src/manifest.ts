@@ -25,7 +25,8 @@ export type PluginManifest = {
   permissions?: PluginPermissions
   themes?: { id: string; title: string; file: string }[]
   iconThemes?: { id: string; title: string; file: string }[]
-  // Proje rayında kendi öğesi olarak açılan panel; panels içindeki bir panelin id'si
+  // Proje rayında kendi öğesi olarak açılan panel; panels içindeki bir panelin id'si. Panelin başlığında yalnız temel Latin ve
+  // Türkçe harf olabilir ve başlık yerleşik ray adlarından (Ayarlar, GitHub, Yeni Chat, Projeler) biri olamaz
   railPanel?: string
 }
 
@@ -38,16 +39,16 @@ const SEMVER = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/
 const HOST = /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/
 const LOCAL = /\.(local|localhost|internal|lan|home\.arpa)$/
 const TOP_KEYS = new Set(['apiVersion', 'id', 'name', 'version', 'description', 'icon', 'main', 'panels', 'commands', 'statusItems', 'permissions', 'themes', 'iconThemes', 'railPanel'])
-// Ray öğesi başlığı yerleşik ray adlarını taklit edemez; karşılaştırma büyük harf, boşluk ve görünmez karakterden bağımsız
-const RAIL_RESERVED = new Set(['ayarlar', 'github', 'yeni chat', 'projeler'])
-const railName = (title: string): string =>
-  title
-    .normalize('NFKC')
-    .replace(/\p{Cf}/gu, '')
-    .replace(/[İIı]/g, 'i')
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .trim()
+// Ray öğesi başlığı yerleşik ray adlarını taklit edemez; karşılaştırma büyük harf, boşluk, görünmez karakter ve birleşen
+// işaretten bağımsız (boşluklar tümüyle atılır: "Git Hub" ve "Yeni⠀Chat" de yerleşik ad sayılır)
+const RAIL_RESERVED = new Set(['ayarlar', 'github', 'yenichat', 'projeler'])
+// Görünmez biçim karakterleri, birleşen işaretler ve boşluk gibi görünen karakterler (Braille boş, Hangul dolgu)
+const RAIL_INVISIBLE = /[\p{Cf}\p{Mn}\p{Me}\u2800\u3164\u115f\u1160\uffa0]/gu
+// Harfler yalnız temel Latin ve Türkçe harfler olabilir; başka yazıdan ya da IPA bloğundan benzer harf (homoglyph) reddedilir
+const RAIL_LETTER = /^[A-Za-zÇçĞğİıÖöŞşÜüÂâÎîÛû]$/
+const railStrip = (title: string): string => title.normalize('NFKC').replace(RAIL_INVISIBLE, '')
+const railMixed = (title: string): boolean => [...railStrip(title)].some((c) => /\p{L}/u.test(c) && !RAIL_LETTER.test(c))
+const railName = (title: string): string => railStrip(title).replace(/[İIı]/g, 'i').toLowerCase().replace(/\s+/g, '')
 const LIMITS = { panels: 4, commands: 50, statusItems: 10, network: 20, themes: 8, iconThemes: 4 }
 
 class Invalid extends Error {
@@ -184,7 +185,7 @@ function parse(raw: unknown): PluginManifest {
   if (raw['railPanel'] !== undefined) {
     const r = raw['railPanel']
     const panel = typeof r === 'string' ? panels?.find((p) => p.id === r) : undefined
-    if (!panel || RAIL_RESERVED.has(railName(panel.title))) throw new Invalid('railPanel')
+    if (!panel || railMixed(panel.title) || RAIL_RESERVED.has(railName(panel.title))) throw new Invalid('railPanel')
     m.railPanel = panel.id
   }
   const perms = permissions(raw['permissions'])

@@ -50,6 +50,8 @@ export type GithubItem = {
     additions: number
     deletions: number
     waitingOn: 'me' | 'author' | 'reviewers' | 'checks' | null
+    // Bağlı hesaba son inceleme isteğinin zamanı (ms; timeline ReviewRequestedEvent). Takıma gelen istek ya da bilinmiyorsa null
+    requestedAt: number | null
   }
 }
 
@@ -106,10 +108,20 @@ export type GithubContributions = {
 export type GithubStatus = {
   connected: boolean
   login: string | null
+  // Hesabın avatarı: host'un indirip doğruladığı data URL (yoksa null)
+  avatar: string | null
   problem: GithubProblem
   access: GithubAccess | null
   rate: { remaining: number; reset: number } | null
 }
+
+// ai.complete hataları Error('ai:<kod>'): invalid (istem boş ya da büyük), gesture (yeni panel girdisi yok), rate_limit
+// (dakikada 3), busy (önceki istek sürüyor), no_project (açık proje yok), no_account (Claude hesabı yok), spend_limit
+// (harcama sınırı), no_model (uygun model yok), unsupported (hesap türü otomasyona kapalı), failed (diğer)
+export type AiErrorCode = 'invalid' | 'gesture' | 'rate_limit' | 'busy' | 'no_project' | 'no_account' | 'spend_limit' | 'no_model' | 'unsupported' | 'failed'
+// docker.request hataları Error('docker:<kod>'): forbidden (izinsiz yol), unavailable (Docker yok), timeout, too_large, busy (eşzamanlı istek sınırı),
+// failed (diğer)
+export type DockerErrorCode = 'forbidden' | 'unavailable' | 'timeout' | 'too_large' | 'busy' | 'failed'
 
 // Hatalar Error('github:<kod>') olarak gelir
 export type GithubErrorCode = 'not_connected' | 'auth' | 'scope' | 'forbidden' | 'not_found' | 'rate_limit' | 'network' | 'invalid' | 'conflict' | 'cancelled' | 'busy' | 'gesture'
@@ -137,9 +149,11 @@ export interface IdeagentPluginApi {
   // "ai" izni; araçsız tek seferlik metin üretimi, hesabın ucuz modeliyle. Hesap: projenin hesabı bağlı bir Claude hesabıysa
   // o, değilse ilk bağlı Claude hesabı; hiç yoksa "Claude Hesabı Gerekli" hatası. Eklenti anahtar görmez; maliyet kullanıma
   // sayılır, harcama sınırı aşıldıysa reddedilir. Çağrı paneldeki yeni bir kullanıcı girdisinden sonraki 10 sn içinde
-  // olmalı; eklenti başına dakikada en çok 3 çağrı, istem en çok 128 KB
+  // olmalı; eklenti başına dakikada en çok 3 çağrı, istem en çok 128 KB. Hatalar Error('ai:<kod>') (AiErrorCode) ya da
+  // izin yoksa Error('izin yok'). Dönen metin modelin taslağıdır: kullanıcıya gösterirken AI üretimi olduğunu belirtin
   ai: { complete(prompt: string): Promise<string> }
-  // "docker" izni; Docker Engine API: okuma ve var olan konteyneri başlat/durdur/yeniden başlat, gövdesiz
+  // "docker" izni; Docker Engine API: okuma ve var olan konteyneri başlat/durdur/yeniden başlat, gövdesiz. Hatalar
+  // Error('docker:<kod>') (DockerErrorCode) ya da izin yoksa Error('izin yok')
   docker: { request(method: 'GET' | 'POST', path: string): Promise<{ status: number; body: string }> }
   // "github" izni; bağlı hesapla, token eklentiye verilmez, istekleri host kurar. Okuma 60 sn önbellekli, force 10 sn'de
   // bir; eklenti başına dakikada 30 okuma birimi (önbellekten dönüş 1, ağdan pr() 7, diğerleri 1). Oran kovasının kalanı
@@ -152,6 +166,11 @@ export interface IdeagentPluginApi {
   // (PR'da github:invalid), varsayılan dalın ucundan issue'ya bağlı dal açar; ad ASCII harf, rakam ve . _ / - ile en çok
   // 100 karakter, '..' ve '//' taşımaz, '-' ya da '/' ile başlamaz, '/' ya da '.' ile bitmez; hiçbir bölümü '.' ile başlayıp
   // '.lock' ile bitmez, HEAD ya da refs/ ile başlayan ad olmaz (github:invalid). Dal zaten varsa github:conflict
+  // Yazmalar da saatlik ortak bütçeye sayılır (doluysa onay açılmadan github:rate_limit).
+  // Güvenlik: GitHub'dan gelen her metin (başlık, gövde, yorum, etiket, dal ve kişi adı) herkesin yazabildiği güvenilmeyen
+  // veridir; panelde HTML olarak basmayın (innerHTML'e kaçışsız koymayın), textContent ya da kaçışlı metin kullanın. Panel
+  // sayfaları host'un katı CSP'siyle açılır (satır içi betik, ağ ve çerçeve kapalı); kendi sayfanıza
+  // require-trusted-types-for 'script' eklemeniz önerilir. checks[].url yalnız GitHub web origin'indeki adrestir
   github: {
     status(): Promise<GithubStatus>
     list(kind: GithubListKind, opts?: { cursor?: string; owner?: string; repo?: string; force?: boolean }): Promise<GithubPage<GithubItem>>
