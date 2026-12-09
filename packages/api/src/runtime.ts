@@ -90,8 +90,17 @@ export type GithubPrDetail = GithubItem & {
 
 export type GithubIssueDetail = GithubItem & { body: string; state: 'open' | 'closed'; timeline: GithubTimelineEntry[] }
 
-// date YYYY-MM-DD; level GitHub katkı takvimindeki yoğunluk; streak bugüne kadar kesintisiz gün
-export type GithubContributions = { total: number; days: { date: string; count: number; level: 0 | 1 | 2 | 3 | 4 }[]; streak: number }
+// date YYYY-MM-DD; level GitHub katkı takvimindeki yoğunluk; streak bugüne kadar kesintisiz gün. repos: en çok 10 deponun
+// son 14 günlük commit sayısı (eskiden yeniye, katkısız gün 0). prs ve reviews: son bir yılın en çok 100 kaydı, tarih sıralı;
+// firstReviewAt PR'ın ilk incelemesi, yoksa null
+export type GithubContributions = {
+  total: number
+  days: { date: string; count: number; level: 0 | 1 | 2 | 3 | 4 }[]
+  streak: number
+  repos: { repo: string; days: { date: string; count: number }[] }[]
+  prs: { ref: GithubRef; title: string; createdAt: number; mergedAt: number | null; firstReviewAt: number | null }[]
+  reviews: { ref: GithubRef; title: string; at: number }[]
+}
 
 // access eklentiye verilen izin; rate bilinen oran kovalarından (core, graphql) oranca en dar olanı (reset epoch saniye)
 export type GithubStatus = {
@@ -110,6 +119,9 @@ export interface IdeagentPluginApi {
   readonly apiVersion: 1
   commands: { on(id: string, handler: () => void | Promise<void>): () => void }
   status: { set(id: string, item: { text: string; tone?: StatusTone }): Promise<void> }
+  // Ray öğesinin rozeti (yalnız manifestte railPanel olan eklenti, değilse "izin yok"); 0 ya da null gizler, 0-9999 dışı ya
+  // da tam sayı olmayan reddedilir. Rayda 99 üstü "99+" görünür; süreç durunca silinir
+  ui: { setBadge(count: number | null): Promise<void> }
   events: { on<E extends PluginEventName>(name: E, cb: (payload: PluginEvents[E]) => void): () => void }
   // Host'ta panellere, panelde host'a gider
   panel: { post(message: unknown): void; onMessage(cb: (message: unknown) => void): () => void }
@@ -136,7 +148,10 @@ export interface IdeagentPluginApi {
   // github:not_found). Yazmalar 'write' ister, paneldeki tıklama ya da Enter'dan sonraki 10 sn içinde olmalı (girdi başına
   // tek yazma), host onay penceresi açar (Vazgeç: github:cancelled); sıralı yürür (github:busy), dakikada en çok 6. Gövde en
   // çok 2000 karakter, 40 satır (art arda en çok iki boş satır) ve onayda tamamı gösterilir; kontrol karakteri, görünmez ya da yön değiştiren karakter ve HTML yorumu
-  // (<!-- -->) taşıyamaz (github:invalid). Onay beklerken hesap değişirse github:auth
+  // (<!-- -->) taşıyamaz (github:invalid). Onay beklerken hesap değişirse github:auth. createBranch yalnız açık issue'da
+  // (PR'da github:invalid), varsayılan dalın ucundan issue'ya bağlı dal açar; ad ASCII harf, rakam ve . _ / - ile en çok
+  // 100 karakter, '..' ve '//' taşımaz, '-' ya da '/' ile başlamaz, '/' ya da '.' ile bitmez; hiçbir bölümü '.' ile başlayıp
+  // '.lock' ile bitmez, HEAD ya da refs/ ile başlayan ad olmaz (github:invalid). Dal zaten varsa github:conflict
   github: {
     status(): Promise<GithubStatus>
     list(kind: GithubListKind, opts?: { cursor?: string; owner?: string; repo?: string; force?: boolean }): Promise<GithubPage<GithubItem>>
@@ -150,5 +165,16 @@ export interface IdeagentPluginApi {
     merge(ref: GithubRef, method: GithubMergeMethod): Promise<void>
     close(ref: GithubRef): Promise<void>
     updateBranch(ref: GithubRef): Promise<void>
+    createBranch(ref: GithubRef, name: string): Promise<{ name: string }>
+  }
+  // "github" izni (okuma yeter); yalnız son 24 saatte listelenmiş öğe, paneldeki tıklama ya da Enter'dan sonraki 10 sn içinde
+  // (girdi başına tek eylem, yazmalarla ortak), dakikada en çok 6. openLocal: öğenin deposu, uzak adresi aynı "sahip/ad" olan
+  // projede açılır ve görünüm chat'e geçer (PR'da dal checkout edilmez); eşleşen proje yoksa Repo Klonla slug'ı dolu açılır.
+  // draftChat: eşleşen projede yeni chat açar, prompt composer'a taslak yazılır, asla gönderilmez; proje yoksa openLocal
+  // gibi. github 'write' izni ister (okuma izniyle 'izin yok'). prompt en çok 8000 karakter ve 200 satır; görünmez karakter,
+  // denetim karakteri ve art arda boş satır yok (github:invalid). Proje yolu eklentiye dönmez
+  desk: {
+    openLocal(ref: GithubRef): Promise<void>
+    draftChat(ref: GithubRef, prompt: string): Promise<void>
   }
 }
