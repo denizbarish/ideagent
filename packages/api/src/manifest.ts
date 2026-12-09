@@ -3,10 +3,13 @@ export const MANIFEST_FILE = 'ideagent-plugin.json'
 
 // docker: 'read' yalnız okuma uçları, 'control' okuma + konteyner başlat/durdur; true eski manifest biçimi, 'control' sayılır
 export type DockerAccess = 'read' | 'control'
+// github: 'read' bağlı hesapla okuma, 'write' okuma + host onaylı yazma; token eklentiye verilmez, true kabul edilmez
+export type GithubAccess = 'read' | 'write'
 // ai: kullanıcının bağlı hesabıyla tek seferlik metin üretimi (eklenti anahtar görmez; maliyet kullanıma sayılır)
-export type PluginPermissions = { network?: string[]; docker?: true | DockerAccess; project?: true; ai?: true }
+export type PluginPermissions = { network?: string[]; docker?: true | DockerAccess; project?: true; ai?: true; github?: GithubAccess }
 
 export const dockerAccess = (p: PluginPermissions): DockerAccess | null => (p.docker === true ? 'control' : (p.docker ?? null))
+export const githubAccess = (p: PluginPermissions): GithubAccess | null => p.github ?? null
 
 export type PluginManifest = {
   apiVersion: 1
@@ -22,6 +25,8 @@ export type PluginManifest = {
   permissions?: PluginPermissions
   themes?: { id: string; title: string; file: string }[]
   iconThemes?: { id: string; title: string; file: string }[]
+  // Proje rayında kendi öğesi olarak açılan panel; panels içindeki bir panelin id'si
+  railPanel?: string
 }
 
 export type ManifestResult = { ok: true; manifest: PluginManifest } | { ok: false; path: string; reason: 'missing' | 'invalid' | 'unsupported' }
@@ -32,7 +37,17 @@ const SEMVER = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/
 // Yalnız genel ad: en az iki etiket, alfabetik TLD (IP olamaz), yerel ağ uzantıları yok
 const HOST = /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/
 const LOCAL = /\.(local|localhost|internal|lan|home\.arpa)$/
-const TOP_KEYS = new Set(['apiVersion', 'id', 'name', 'version', 'description', 'icon', 'main', 'panels', 'commands', 'statusItems', 'permissions', 'themes', 'iconThemes'])
+const TOP_KEYS = new Set(['apiVersion', 'id', 'name', 'version', 'description', 'icon', 'main', 'panels', 'commands', 'statusItems', 'permissions', 'themes', 'iconThemes', 'railPanel'])
+// Ray öğesi başlığı yerleşik ray adlarını taklit edemez; karşılaştırma büyük harf, boşluk ve görünmez karakterden bağımsız
+const RAIL_RESERVED = new Set(['ayarlar', 'github', 'yeni chat', 'projeler'])
+const railName = (title: string): string =>
+  title
+    .normalize('NFKC')
+    .replace(/\p{Cf}/gu, '')
+    .replace(/[İIı]/g, 'i')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim()
 const LIMITS = { panels: 4, commands: 50, statusItems: 10, network: 20, themes: 8, iconThemes: 4 }
 
 class Invalid extends Error {
@@ -88,7 +103,7 @@ const onlyKeys = (x: Record<string, unknown>, path: string, keys: string[]) => {
 const permissions = (v: unknown): PluginPermissions | undefined => {
   if (v === undefined) return undefined
   if (!isObject(v)) throw new Invalid('permissions')
-  onlyKeys(v, 'permissions', ['network', 'docker', 'project', 'ai'])
+  onlyKeys(v, 'permissions', ['network', 'docker', 'project', 'ai', 'github'])
   const out: PluginPermissions = {}
   if (v['network'] !== undefined) {
     const n = v['network']
@@ -110,6 +125,11 @@ const permissions = (v: unknown): PluginPermissions | undefined => {
   if (v['ai'] !== undefined) {
     if (v['ai'] !== true) throw new Invalid('permissions.ai')
     out.ai = true
+  }
+  if (v['github'] !== undefined) {
+    const g = v['github']
+    if (g !== 'read' && g !== 'write') throw new Invalid('permissions.github')
+    out.github = g
   }
   return out
 }
@@ -161,6 +181,12 @@ function parse(raw: unknown): PluginManifest {
   if (commands) m.commands = commands
   if (statusItems) m.statusItems = statusItems
   if ((commands?.length || statusItems?.length) && !m.main) throw new Invalid('main', 'missing')
+  if (raw['railPanel'] !== undefined) {
+    const r = raw['railPanel']
+    const panel = typeof r === 'string' ? panels?.find((p) => p.id === r) : undefined
+    if (!panel || RAIL_RESERVED.has(railName(panel.title))) throw new Invalid('railPanel')
+    m.railPanel = panel.id
+  }
   const perms = permissions(raw['permissions'])
   if (perms) m.permissions = perms
   return m

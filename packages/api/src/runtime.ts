@@ -1,9 +1,15 @@
-export type PluginEventName = 'project.active' | 'session.status' | 'git.changed'
+import type { GithubAccess } from './manifest.ts'
+
+export type PluginEventName = 'project.active' | 'session.status' | 'git.changed' | 'github.account' | 'app.visibility'
 
 export type PluginEvents = {
   'project.active': { projectId: string | null }
   'session.status': { projectId: string; chatId: string; status: 'idle' | 'running' | 'awaiting' }
   'git.changed': { projectId: string }
+  // "github" izni; hesap bağlandı, ayrıldı ya da token geçersiz/eksik scope oldu
+  'github.account': { connected: boolean; login: string | null; problem: GithubProblem }
+  // Uygulama penceresi görünür/görünmez oldu; görünmezken host GitHub'a ağdan çıkmaz
+  'app.visibility': { visible: boolean }
 }
 
 export type StatusTone = 'default' | 'ok' | 'warn' | 'error'
@@ -11,6 +17,93 @@ export type StatusTone = 'default' | 'ok' | 'warn' | 'error'
 export type FetchInit = { method?: string; headers?: Record<string, string>; body?: string }
 export type FetchResponse = { status: number; headers: Record<string, string>; body: string }
 export type GitDiff = { diff: string; truncated: boolean }
+
+// GitHub ("github" izni). Zamanlar epoch ms; repo "sahip/ad"; avatar host'ta indirilmiş data URL ya da null
+export type GithubRef = { repo: string; number: number }
+export type GithubPerson = { login: string; avatar: string | null }
+export type GithubListKind = 'review-requested' | 'authored' | 'assigned' | 'mentioned'
+export type GithubCheckState = 'success' | 'failure' | 'pending' | 'none'
+export type GithubReviewState = 'approved' | 'changes_requested' | 'review_required' | 'none'
+export type GithubMergeMethod = 'merge' | 'squash' | 'rebase'
+export type GithubProblem = 'revoked' | 'scope' | null
+export type GithubLabel = { name: string; color: string }
+
+export type GithubItem = {
+  kind: 'pr' | 'issue'
+  repo: string
+  number: number
+  title: string
+  url: string
+  author: GithubPerson | null
+  createdAt: number
+  updatedAt: number
+  labels: GithubLabel[]
+  assignees: GithubPerson[]
+  comments: number
+  // Yalnız kind 'pr'; mergeable GitHub hesaplamadıysa null; waitingOn sıradaki adımın kimde olduğu (takıma gelen inceleme
+  // isteği kullanıcının takımı bilinmediğinden 'me' sayılmaz, 'reviewers' kalır)
+  pr?: {
+    draft: boolean
+    checks: GithubCheckState
+    review: GithubReviewState
+    mergeable: boolean | null
+    additions: number
+    deletions: number
+    waitingOn: 'me' | 'author' | 'reviewers' | 'checks' | null
+  }
+}
+
+// cursor opak; bir sonraki sayfa için aynen geri verilir. stale: ağa çıkılamadı ya da oran sınırı, önbellek döndü.
+// total: list() için aramanın toplam sonucu; notifications() için yalnız bu sayfadaki öğe sayısı (GitHub toplam vermez)
+export type GithubPage<T> = { items: T[]; cursor: string | null; total: number; fetchedAt: number; stale: boolean }
+
+export type GithubNotification = {
+  id: string
+  repo: string
+  title: string
+  reason: string
+  unread: boolean
+  updatedAt: number
+  type: 'pr' | 'issue' | 'other'
+  // PR ya da issue bildirimiyse öğe; değilse null
+  ref: GithubRef | null
+}
+
+export type GithubTimelineEntry = { kind: 'comment' | 'review' | 'commit' | 'event'; author: GithubPerson | null; at: number; text: string }
+export type GithubCheck = { name: string; state: GithubCheckState; url: string | null }
+export type GithubFile = { path: string; status: 'added' | 'modified' | 'removed' | 'renamed' | 'other'; additions: number; deletions: number }
+export type GithubReview = { author: GithubPerson | null; state: 'approved' | 'changes_requested' | 'commented' | 'dismissed' | 'pending'; at: number }
+
+// files en çok 300; fazlası filesTruncated. behindBase taban dalın kaç commit gerisinde olduğu, bilinmiyorsa null
+export type GithubPrDetail = GithubItem & {
+  body: string
+  baseRef: string
+  headRef: string
+  behindBase: number | null
+  mergeMethods: GithubMergeMethod[]
+  checks: GithubCheck[]
+  files: GithubFile[]
+  filesTruncated: boolean
+  reviews: GithubReview[]
+  timeline: GithubTimelineEntry[]
+}
+
+export type GithubIssueDetail = GithubItem & { body: string; state: 'open' | 'closed'; timeline: GithubTimelineEntry[] }
+
+// date YYYY-MM-DD; level GitHub katkı takvimindeki yoğunluk; streak bugüne kadar kesintisiz gün
+export type GithubContributions = { total: number; days: { date: string; count: number; level: 0 | 1 | 2 | 3 | 4 }[]; streak: number }
+
+// access eklentiye verilen izin; rate bilinen oran kovalarından (core, graphql) oranca en dar olanı (reset epoch saniye)
+export type GithubStatus = {
+  connected: boolean
+  login: string | null
+  problem: GithubProblem
+  access: GithubAccess | null
+  rate: { remaining: number; reset: number } | null
+}
+
+// Hatalar Error('github:<kod>') olarak gelir
+export type GithubErrorCode = 'not_connected' | 'auth' | 'scope' | 'forbidden' | 'not_found' | 'rate_limit' | 'network' | 'invalid' | 'conflict' | 'cancelled' | 'busy' | 'gesture'
 
 // Eklentinin host betiğinde ve panelinde window.ideagent olarak gelen API
 export interface IdeagentPluginApi {
@@ -36,4 +129,26 @@ export interface IdeagentPluginApi {
   ai: { complete(prompt: string): Promise<string> }
   // "docker" izni; Docker Engine API: okuma ve var olan konteyneri başlat/durdur/yeniden başlat, gövdesiz
   docker: { request(method: 'GET' | 'POST', path: string): Promise<{ status: number; body: string }> }
+  // "github" izni; bağlı hesapla, token eklentiye verilmez, istekleri host kurar. Okuma 60 sn önbellekli, force 10 sn'de
+  // bir; eklenti başına dakikada 30 okuma birimi (önbellekten dönüş 1, ağdan pr() 7, diğerleri 1). Oran kovasının kalanı
+  // sınırının %10'unun altındaysa ya da tüm eklentilerin saatlik ortak bütçesi (sınırın %20'si) dolduysa yalnız önbellek,
+  // önbellek yoksa github:rate_limit. Detay ve yazma yalnız son 24 saatte bu eklentiye listelenmiş öğe için (yoksa
+  // github:not_found). Yazmalar 'write' ister, paneldeki tıklama ya da Enter'dan sonraki 10 sn içinde olmalı (girdi başına
+  // tek yazma), host onay penceresi açar (Vazgeç: github:cancelled); sıralı yürür (github:busy), dakikada en çok 6. Gövde en
+  // çok 2000 karakter, 40 satır (art arda en çok iki boş satır) ve onayda tamamı gösterilir; kontrol karakteri, görünmez ya da yön değiştiren karakter ve HTML yorumu
+  // (<!-- -->) taşıyamaz (github:invalid). Onay beklerken hesap değişirse github:auth
+  github: {
+    status(): Promise<GithubStatus>
+    list(kind: GithubListKind, opts?: { cursor?: string; owner?: string; repo?: string; force?: boolean }): Promise<GithubPage<GithubItem>>
+    notifications(opts?: { cursor?: string; all?: boolean; force?: boolean }): Promise<GithubPage<GithubNotification>>
+    pr(ref: GithubRef, opts?: { force?: boolean }): Promise<GithubPrDetail>
+    issue(ref: GithubRef, opts?: { force?: boolean }): Promise<GithubIssueDetail>
+    contributions(opts?: { force?: boolean }): Promise<GithubContributions>
+    approve(ref: GithubRef, body?: string): Promise<void>
+    requestChanges(ref: GithubRef, body: string): Promise<void>
+    comment(ref: GithubRef, body: string): Promise<void>
+    merge(ref: GithubRef, method: GithubMergeMethod): Promise<void>
+    close(ref: GithubRef): Promise<void>
+    updateBranch(ref: GithubRef): Promise<void>
+  }
 }
