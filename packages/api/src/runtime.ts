@@ -167,14 +167,16 @@ export interface IdeagentPluginApi {
     updateBranch(ref: GithubRef): Promise<void>
     createBranch(ref: GithubRef, name: string): Promise<{ name: string }>
   }
-  // "github" izni (okuma yeter); yalnız son 24 saatte listelenmiş öğe, paneldeki tıklama ya da Enter'dan sonraki 10 sn içinde
+  // "github" izni (openLocal ve openWeb için okuma yeter); yalnız son 24 saatte listelenmiş öğe, paneldeki tıklama ya da Enter'dan sonraki 10 sn içinde
   // (girdi başına tek eylem, yazmalarla ortak), dakikada en çok 6. openLocal: öğenin deposu, uzak adresi aynı "sahip/ad" olan
   // projede açılır ve görünüm chat'e geçer (PR'da dal checkout edilmez); eşleşen proje yoksa Repo Klonla slug'ı dolu açılır.
   // draftChat: eşleşen projede yeni chat açar, prompt composer'a taslak yazılır, asla gönderilmez; proje yoksa openLocal
   // gibi. github 'write' izni ister (okuma izniyle 'izin yok'). prompt en çok 8000 karakter ve 200 satır; görünmez karakter,
   // denetim karakteri ve art arda boş satır yok (github:invalid). Proje yolu eklentiye dönmez
+  // openWeb: öğenin GitHub sayfası varsayılan tarayıcıda (adres host'ta kurulur, eklenti URL veremez)
   desk: {
     openLocal(ref: GithubRef): Promise<void>
     draftChat(ref: GithubRef, prompt: string): Promise<void>
+    openWeb(ref: GithubRef): Promise<void>
   }
 }
