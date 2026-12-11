@@ -9,7 +9,13 @@
       <h1>Konteynerler</h1>
       <button id="yenile" type="button">Yenile</button>
     </header>
-    <p id="hata" hidden></p>
+    <section id="yok" hidden>
+      <h2>Docker Bulunamadı</h2>
+      <p>Bu eklenti bilgisayardaki Docker'a bağlanır. Docker Desktop'ı kurup açın; panel kendiliğinden bağlanır.</p>
+      <p class="adres">docker.com/products/docker-desktop</p>
+      <button id="dene" type="button">Tekrar Dene</button>
+    </section>
+    <p id="bos" hidden>Konteyner Yok</p>
     <ul id="liste"></ul>
     <script src="panel.js"></script>
   </body>
